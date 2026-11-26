@@ -4,7 +4,10 @@ const rawApiUrl = import.meta.env.VITE_API_URL?.trim();
 
 const normalizeApiBaseUrl = (url) => {
   if (!url) return '/api';
-  const cleaned = url.replace(/\/+$/, '');
+  let cleaned = url.replace(/\/+$/, '');
+  if (cleaned.endsWith('/api/health')) {
+    cleaned = cleaned.slice(0, -'/health'.length);
+  }
   if (cleaned === '/api' || cleaned.endsWith('/api')) {
     return cleaned;
   }

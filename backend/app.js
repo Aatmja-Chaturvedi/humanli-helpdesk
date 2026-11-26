@@ -18,17 +18,33 @@ app.set('trust proxy', 1);
 // Security HTTP headers
 app.use(helmet());
 
-// Configure CORS allowlist from environment
+// Configure CORS allowlist from environment (supports exact origins and '*' wildcards)
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+
+const isOriginAllowed = (origin) => {
+  const normalized = origin.replace(/\/+$/, '');
+  return allowedOrigins.some((pattern) => {
+    if (!pattern.includes('*')) {
+      return pattern === normalized;
+    }
+    const regexStr =
+      '^' +
+      pattern
+        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*') +
+      '$';
+    return new RegExp(regexStr).test(normalized);
+  });
+};
 
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow non-browser clients (Postman, curl, health checks) or configured origins
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || isOriginAllowed(origin)) {
         return callback(null, true);
       }
       return callback(new AppError('Origin not allowed by CORS policy', 403));

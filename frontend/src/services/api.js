@@ -1,6 +1,17 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const rawApiUrl = import.meta.env.VITE_API_URL?.trim();
+
+const normalizeApiBaseUrl = (url) => {
+  if (!url) return '/api';
+  const cleaned = url.replace(/\/+$/, '');
+  if (cleaned === '/api' || cleaned.endsWith('/api')) {
+    return cleaned;
+  }
+  return `${cleaned}/api`;
+};
+
+const API_BASE_URL = normalizeApiBaseUrl(rawApiUrl);
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -39,6 +50,9 @@ api.interceptors.response.use(
 );
 
 export const getErrorMessage = (error, fallback = 'Something went wrong. Please try again.') => {
+  if (error?.response?.status === 405 && API_BASE_URL === '/api') {
+    return 'API endpoint not configured: set VITE_API_URL in Vercel to your Render backend URL and redeploy.';
+  }
   const data = error?.response?.data;
   if (data?.errors && Array.isArray(data.errors) && data.errors.length > 0) {
     return data.errors.map((e) => e.message).join(' ');
